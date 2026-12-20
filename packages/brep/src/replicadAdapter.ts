@@ -38,6 +38,9 @@ import {
   type MeshFaceGroup,
   type PathCurve3,
   type PointRef,
+  type ProjectedCurve,
+  type ProjectedEdges,
+  type ProjectionView,
   type ShapeTransform,
   type SolidProblem,
   type SweepOptions,
@@ -523,10 +526,111 @@ interface OcSubset {
   BRepOffsetAPI_MakePipeShell: new (spine: unknown) => OcPipeShell;
   BRepBuilderAPI_TransitionMode: { BRepBuilderAPI_RightCorner: unknown };
   gp_Dir: new (x: number, y: number, z: number) => OcDeletable;
+  HLRBRep_Algo: new () => OcDeletable & {
+    Add(shape: unknown, isoCount: number): void;
+    Projector(projector: unknown): void;
+    Update(): void;
+    Hide(): void;
+  };
+  HLRAlgo_Projector: new (axes: unknown) => OcDeletable;
+  HLRBRep_HLRToShape: new (algo: unknown) => OcDeletable & Record<HlrCompound, () => RawShape>;
+  BRepLib: { BuildCurves3d(edge: unknown): boolean };
 }
+type HlrCompound =
+  | "VCompound"
+  | "Rg1LineVCompound"
+  | "OutLineVCompound"
+  | "HCompound"
+  | "OutLineHCompound";
 const openCascade = (): OcSubset => replicad.getOC() as unknown as OcSubset;
 
 type RawShape = Parameters<typeof replicad.cast>[0];
+
+/** Largest distance of a projected polyline from its curve, mm. */
+const PROJECTION_TOLERANCE = 0.005;
+
+/** Douglas–Peucker: the points of a polyline that keep it within `tolerance` of the original. */
+function simplifyPolyline(points: Vec2[], tolerance: number): Vec2[] {
+  if (points.length < 3) return points;
+  const keep = new Uint8Array(points.length);
+  keep[0] = keep[points.length - 1] = 1;
+  const stack: [number, number][] = [[0, points.length - 1]];
+  while (stack.length > 0) {
+    const [i0, i1] = stack.pop()!;
+    const a = points[i0]!;
+    const b = points[i1]!;
+    const dx = b.x - a.x;
+    const dy = b.y - a.y;
+    const l = Math.hypot(dx, dy);
+    let worst = -1;
+    let worstD = tolerance;
+    for (let i = i0 + 1; i < i1; i++) {
+      const p = points[i]!;
+      const d = l < 1e-12 ? Math.hypot(p.x - a.x, p.y - a.y) : Math.abs((p.x - a.x) * dy - (p.y - a.y) * dx) / l;
+      if (d > worstD) {
+        worstD = d;
+        worst = i;
+      }
+    }
+    if (worst >= 0) {
+      keep[worst] = 1;
+      stack.push([i0, worst], [worst, i1]);
+    }
+  }
+  return points.filter((_, i) => keep[i] === 1);
+}
+
+/** An edge of a hidden line result (it lies in the plane z = 0 of the view) as a 2D curve. */
+function projectedCurve(edge: replicad.Edge): ProjectedCurve | null {
+  const at = (t: number): Vec2 => {
+    const p = edge.pointAt(t);
+    const v = { x: p.x, y: p.y };
+    p.delete();
+    return v;
+  };
+  let type = "";
+  try {
+    type = edge.geomType;
+  } catch {
+    // No curve to ask: sampled below.
+  }
+  const a = at(0);
+  const b = at(1);
+  if (type === "LINE") return dist2(a, b) < 1e-9 ? null : { type: "line", a, b };
+  if (type === "CIRCLE") {
+    const closed = dist2(a, b) < 1e-9;
+    const p1 = closed ? at(1 / 3) : at(0.5);
+    const p2 = closed ? at(2 / 3) : b;
+    // Centre of the circle through three points.
+    const d = 2 * (a.x * (p1.y - p2.y) + p1.x * (p2.y - a.y) + p2.x * (a.y - p1.y));
+    if (Math.abs(d) > 1e-12) {
+      const a2 = a.x * a.x + a.y * a.y;
+      const b2 = p1.x * p1.x + p1.y * p1.y;
+      const c2 = p2.x * p2.x + p2.y * p2.y;
+      const center = {
+        x: (a2 * (p1.y - p2.y) + b2 * (p2.y - a.y) + c2 * (a.y - p1.y)) / d,
+        y: (a2 * (p2.x - p1.x) + b2 * (a.x - p2.x) + c2 * (p1.x - a.x)) / d,
+      };
+      const radius = dist2(center, a);
+      const startAngle = Math.atan2(a.y - center.y, a.x - center.x);
+      if (closed) return { type: "arc", center, radius, startAngle, sweep: 2 * Math.PI };
+      const turn = (from: Vec2, to: Vec2): number => {
+        const t = Math.atan2(to.y - center.y, to.x - center.x) - Math.atan2(from.y - center.y, from.x - center.x);
+        return ((t % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
+      };
+      // Counter-clockwise when the middle point comes before the end going that way.
+      const ccw = turn(a, p1) < turn(a, b);
+      const sweep = ccw ? turn(a, b) : turn(a, b) - 2 * Math.PI;
+      return { type: "arc", center, radius, startAngle, sweep };
+    }
+  }
+  const SAMPLES = 96;
+  const points: Vec2[] = [];
+  for (let i = 0; i <= SAMPLES; i++) points.push(i === 0 ? a : i === SAMPLES ? b : at(i / SAMPLES));
+  const simple = simplifyPolyline(points, PROJECTION_TOLERANCE);
+  if (simple.length === 2) return dist2(a, b) < 1e-9 ? null : { type: "line", a, b };
+  return { type: "polyline", points: simple };
+}
 
 function asShape3D(shape: replicad.AnyShape, what: string): Shape3D {
   if (shape.isNull || !("solids" in shape || "faces" in shape)) {
@@ -1176,6 +1280,51 @@ class ReplicadKernel implements GeometryKernel {
       }
     });
     return new Uint8Array(await blob.arrayBuffer());
+  }
+
+  project(shapes: KernelShape[], view: ProjectionView, options: { hidden?: boolean } = {}): ProjectedEdges {
+    return guard("Projection", () => {
+      const oc = openCascade();
+      const camera = new replicad.ProjectionCamera([0, 0, 0], tuple3(view.direction), tuple3(view.xDir));
+      const algo = new oc.HLRBRep_Algo();
+      const projector = new oc.HLRAlgo_Projector(camera.wrapped);
+      let result: (OcDeletable & Record<HlrCompound, () => RawShape>) | null = null;
+      try {
+        for (const shape of shapes) algo.Add(unwrap(shape).wrapped, 0);
+        algo.Projector(projector);
+        algo.Update();
+        algo.Hide();
+        const hlr = new oc.HLRBRep_HLRToShape(algo);
+        result = hlr;
+        const curves = (...names: HlrCompound[]): ProjectedCurve[] => {
+          const out: ProjectedCurve[] = [];
+          for (const name of names) {
+            const compound = hlr[name]();
+            if (compound.IsNull()) continue;
+            const cast = replicad.cast(compound);
+            for (const edge of cast.edges) {
+              // The result carries curves on the view plane only.
+              oc.BRepLib.BuildCurves3d(edge.wrapped);
+              const curve = projectedCurve(edge);
+              if (curve) out.push(curve);
+              edge.delete();
+            }
+            cast.delete();
+          }
+          return out;
+        };
+        return {
+          visible: curves("VCompound", "OutLineVCompound"),
+          tangent: curves("Rg1LineVCompound"),
+          hidden: options.hidden ? curves("HCompound", "OutLineHCompound") : [],
+        };
+      } finally {
+        result?.delete();
+        projector.delete();
+        algo.delete();
+        camera.delete();
+      }
+    });
   }
 
   isValidSolid(shape: KernelShape): boolean {

@@ -61,7 +61,7 @@ const SECTIONS: Section[] = [
         table: {
           head: ["Area", "Where", "What it is for"],
           rows: [
-            ["Header", "top", "DESIGN / FABRICATION workspace switch, File menu (New, Open, Save, Recover autosave, Share link, Import, Parameters), Undo / Redo, Commands (the command palette), Save, Export"],
+            ["Header", "top", "DESIGN / DRAWING / FABRICATION workspace switch, File menu (New, Open, Save, Recover autosave, Share link, Import, Parameters), Undo / Redo, Commands (the command palette), Save, Export"],
             ["Ribbon", "below the header", "the commands of the workspace, in labelled groups (SKETCH, CREATE, MODIFY, CONSTRAINTS …). Every button has a tooltip with its name and shortcut"],
             ["Browser", "left, upper half", "the tree of the document: Origin (XY / XZ / YZ planes, axes), Sketches, Bodies, Components (definitions, each with its Sketches, Features and Bodies) and Instances. Rows can be clicked to select, and to pick a plane. The component being edited has an ACTIVE badge"],
             ["Properties", "left, lower half", "properties of the selection, and the Parameters of the document"],
@@ -152,6 +152,21 @@ const SECTIONS: Section[] = [
         ],
       },
       {
+        title: "A 2D drawing with views and dimensions",
+        blocks: [
+          {
+            steps: [
+              "Click DRAWING in the header. The view shows the sheet (A3 landscape to begin with); the panel on the left has Sheet, Views, Dimensions, Title block and Export.",
+              "Click Base View in the ribbon. A front view of all visible bodies appears on the sheet and is selected (dashed blue frame). Change Orientation, Scale, Hidden lines in the View section on the left.",
+              "With the view selected, click Projected in the ribbon, then click on the sheet to the right of the view (a side view), above it (a top view), or towards a corner (an isometric view). Press Esc when done. Drag a view to move it.",
+              "Press D (Dimension). Click a straight edge of a view, then click beside the view where the dimension is to go: above or below gives the horizontal size, left or right the vertical size. Click a circle and then a place for a diameter. Click two points (corners, centres of circles) and then a place for their distance. Press Esc to leave the tool.",
+              "Check the result in the Dimensions section on the left: it lists every dimension with its value (for example \"60 · Linear · View 1\"). \"Lost reference\" means the edge it was attached to no longer exists.",
+              "Export → \"Print / PDF — drawing\", \"SVG — drawing\" or \"DXF — drawing\" (also in the Export section on the left). Print / PDF opens the browser's print dialog.",
+            ],
+          },
+        ],
+      },
+      {
         title: "Laser-cutting output",
         blocks: [
           {
@@ -180,6 +195,7 @@ const SECTIONS: Section[] = [
           "Command windows open beside the last click and can be dragged by their title bar if they cover something.",
           "Components: while a component is active (ACTIVE badge in the Browser), the view shows only that component and new sketches belong to it. Activate Root (ribbon, ASSEMBLE group) shows the whole model again; there an instance is selected as a whole and its faces cannot be picked for a command.",
           "Without WebGL (many cloud browsers), the 3D view is drawn by a simpler software renderer and \"No WebGL · simplified 3D view\" shows at its lower left. Everything works as usual, including clicking faces and edges, but orbiting is slower: prefer the view buttons (Top, Front, Iso, Fit) to dragging, and check sizes in the History Log rather than by eye.",
+          "DRAWING: the views are computed only while the DRAWING workspace is open, so the drawing can only be exported from there. Dimensions show the size of the model, not of the scaled view. Esc drops the picks of the Dimension tool first, then ends the tool, then clears the selection; Delete removes the selected view or dimension.",
           "Projected geometry (purple) follows the body it came from and cannot be dragged. It does not cut a closed shape drawn across it: that shape stays one profile. A projected outline inside a drawn shape that does not touch it does cut it (the frame between them becomes a profile).",
         ],
       },
@@ -193,6 +209,7 @@ const GROUPS: { prefix: string; title: string }[] = [
   { prefix: "sketch.", title: "Sketch: create and other commands" },
   { prefix: "solid.", title: "Solid: features" },
   { prefix: "component.", title: "Components" },
+  { prefix: "drawing.", title: "Drawing" },
   { prefix: "fabrication.", title: "Fabrication" },
   { prefix: "", title: "General" },
 ];

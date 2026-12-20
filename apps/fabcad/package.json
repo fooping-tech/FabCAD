@@ -12,6 +12,7 @@
     "@fabcad/assembly": "*",
     "@fabcad/brep": "*",
     "@fabcad/cad-document": "*",
+    "@fabcad/drawing": "*",
     "@fabcad/dxf": "*",
     "@fabcad/fabrication-core": "*",
     "@fabcad/fabrication-laser": "*",

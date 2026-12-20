@@ -17,6 +17,8 @@ import {
   transformPlane,
   nearestVertex,
   polylineMidpoint,
+  type ProjectedEdges,
+  type ProjectionView,
 } from "@fabcad/brep";
 import {
   type BodyNames,
@@ -544,10 +546,22 @@ export class FeatureEngine {
     return this.withPlaced(bodies, (shapes) => this.kernel.exportSTL(shapes, { binary }));
   }
 
-  private async withPlaced(
+  /**
+   * Hidden line removal of bodies for a drawing view, placed like `exportSTEP`. The bodies are
+   * projected together, so they cover each other.
+   */
+  async projectBodies(
+    bodies: ExportItem[],
+    view: ProjectionView,
+    options: { hidden?: boolean } = {},
+  ): Promise<ProjectedEdges> {
+    return this.withPlaced(bodies, async (shapes) => this.kernel.project(shapes, view, options));
+  }
+
+  private async withPlaced<T>(
     items: ExportItem[],
-    write: (shapes: KernelShape[]) => Promise<Uint8Array>,
-  ): Promise<Uint8Array> {
+    write: (shapes: KernelShape[]) => Promise<T>,
+  ): Promise<T> {
     const made: KernelShape[] = [];
     try {
       const shapes: KernelShape[] = [];

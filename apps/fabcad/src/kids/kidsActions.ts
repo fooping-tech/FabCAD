@@ -43,6 +43,8 @@ export function setUiMode(mode: UiMode): void {
     if (s.dialog && !KIDS_DIALOGS.has(s.dialog.type)) closeDialog();
     appState.set({
       uiMode: mode,
+      // Kids Mode has no drawings.
+      ...(s.workspace === "drawing" ? { workspace: "design" as const } : {}),
       kidsPanel: null,
       kidsNotice: null,
       commandPalette: null,

@@ -201,6 +201,10 @@ const P: Record<string, ReactElement> = {
   "c-equal": <path d="M4 8h12M4 12h12" />,
   "c-symmetry": <path d="M10 3v14M7 7l-3 3 3 3M13 7l3 3-3 3" />,
   dimension: <path d="M3 5v10M17 5v10M3 10h14M6 7.5L3.5 10 6 12.5M14 7.5l2.5 2.5-2.5 2.5" />,
+  // ---- drawing
+  drawing: <path d="M3 4h14v12H3zM10.500 12.500h6.500M5.500 6.500h5v4h-5z" />,
+  "base-view": <path d="M3 4h14v12H3zM6 7h8v6H6z" />,
+  "projected-view": <path d="M2.500 6h7v8h-7zM13 6h4.500v8H13zM9.500 8H13M9.500 12H13" />,
   // ---- solid features
   extrude: <path d="M4 13l6 3 6-3M4 13l6-3 6 3M10 10V3M7.5 5.5L10 3l2.5 2.5" />,
   revolve: <path d="M10 3v14M10 5c4 0 6 1.5 6 3.5S14 12 10 12M13 14.5c-1 .4-2 .5-3 .5M7 9.5L10 12l-3 2.5" />,

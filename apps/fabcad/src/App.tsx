@@ -37,6 +37,7 @@ import { StatusBar } from "./panels/StatusBar";
 import { Timeline } from "./panels/Timeline";
 import { Toasts } from "./panels/Toasts";
 import { PrintSidePanel, PrintView, usePrintJob } from "./print";
+import { DrawingMain, DrawingSidePanel } from "./drawing";
 import { openExportModel } from "./app/actions";
 import { TextDialog } from "./text/TextDialog";
 import { TouchBar } from "./viewport/TouchBar";
@@ -111,11 +112,13 @@ export function App(): ReactElement {
   const process = useStore(appState, (s) => s.fabricationProcess);
   const print = usePrintJob();
   const fabrication = workspace === "fabrication";
+  const drawing = workspace === "drawing";
+  const design = workspace === "design";
   const printing = fabrication && process === "print";
-  const showViewport = !fabrication || (!printing && fabricationTab === "model");
+  const showViewport = design || (fabrication && !printing && fabricationTab === "model");
 
   return (
-    <div className={`app${fabrication ? " no-timeline" : ""}${kids ? " kids" : ""}`}>
+    <div className={`app${design ? "" : " no-timeline"}${kids ? " kids" : ""}`}>
       {/*
         Kids Mode swaps the header, the ribbon and the panels for its own simpler ones. The
         elements keep their places in the tree, so the viewport is never mounted again.
@@ -143,6 +146,8 @@ export function App(): ReactElement {
             <PrintSidePanel state={print} />
           ) : fabrication ? (
             <FabricationSidePanel />
+          ) : drawing ? (
+            <DrawingSidePanel />
           ) : (
             <>
               <BrowserTree />
@@ -167,14 +172,15 @@ export function App(): ReactElement {
         ) : (
           <>
             <TouchBar />
-            {!fabrication && <FeatureDialog />}
-            {!fabrication && <SketchToolPanel />}
-            {!fabrication && <ShapeDimensionsPanel />}
-            {!fabrication && <SketchTransformPanel />}
-            {!fabrication && <MeasurePanel />}
-            {!fabrication && <InstanceMovePanel />}
-            {!fabrication && <NewComponentPanel />}
-            {!fabrication && <TextDialog />}
+            {design && <FeatureDialog />}
+            {design && <SketchToolPanel />}
+            {design && <ShapeDimensionsPanel />}
+            {design && <SketchTransformPanel />}
+            {design && <MeasurePanel />}
+            {design && <InstanceMovePanel />}
+            {design && <NewComponentPanel />}
+            {design && <TextDialog />}
+            {drawing && <DrawingMain />}
             {fabrication && !printing && (
               <>
                 <FabricationMain />
@@ -185,7 +191,7 @@ export function App(): ReactElement {
           </>
         )}
       </main>
-      {!kids && !fabrication && <Timeline />}
+      {!kids && design && <Timeline />}
       {!kids && <StatusBar />}
       <Toasts />
       {!kids && <ContextMenu />}

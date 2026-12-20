@@ -1,3 +1,4 @@
+import { deleteDrawingSelection, drawingEscape, setDrawingTool } from "../drawing/drawingState";
 import { viewportApi } from "../viewport/api";
 import { createTool } from "../sketch/createTools";
 import { startsPointEntry } from "../sketch/pointEntry";
@@ -243,6 +244,21 @@ export function installShortcuts(hooks: ShortcutHooks): () => void {
     if (meta) return;
 
     const state = appState.get();
+
+    // The drawing has a selection and tools of its own.
+    if (state.workspace === "drawing" && !state.commandPalette && !state.help.menu && !state.help.topic) {
+      if (key === "Escape") {
+        e.preventDefault();
+        drawingEscape();
+      } else if (key === "Delete" || key === "Backspace") {
+        e.preventDefault();
+        deleteDrawingSelection();
+      } else if (key === "d" && !e.altKey) {
+        e.preventDefault();
+        setDrawingTool("dimension");
+      }
+      return;
+    }
 
     if (key === "Escape") {
       e.preventDefault();

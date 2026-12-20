@@ -1,3 +1,5 @@
+import { addBaseView, deleteDrawingSelection, setDrawingTool } from "../drawing/drawingState";
+import { exportDrawing } from "../drawing/exportDrawing";
 import { SKETCH_MODIFY_TOOLS } from "@fabcad/sketch";
 import type { Dialog } from "./appState";
 import { appState } from "./appState";
@@ -74,6 +76,16 @@ export function paletteCommands(hooks: PaletteHooks): PaletteCommand[] {
     add({ id: "export.dxf", label: "Export DXF — laser cutting", group: "Export", keywords: "download file", run: () => hooks.exportFabrication("dxf") });
     add({ id: "export.3mf", label: "Export 3MF — 3D print", group: "Export", keywords: "download file print", run: () => hooks.exportPrint("3mf") });
     add({ id: "export.stl-print", label: "Export STL — 3D print", group: "Export", keywords: "download file print", run: () => hooks.exportPrint("stl") });
+  } else if (state.workspace === "drawing") {
+    add({ id: "ws.design", label: "Switch to DESIGN", group: "Workspace", run: () => setWorkspace("design") });
+    add({ id: "ws.fabrication", label: "Switch to FABRICATION", group: "Workspace", keywords: "laser print svg", run: () => setWorkspace("fabrication") });
+    add({ id: "drawing.base-view", label: "Base View", group: "Drawing", detail: "A view of the model to start the drawing from", run: addBaseView });
+    add({ id: "drawing.projected-view", label: "Projected View", group: "Drawing", detail: "A view in line with the selected view", run: () => setDrawingTool("projected") });
+    add({ id: "drawing.dimension", label: "Dimension", group: "Drawing", detail: "Lengths, distances, diameters, radii and angles", shortcut: "D", keywords: "size annotate", run: () => setDrawingTool("dimension") });
+    add({ id: "drawing.delete", label: "Delete view or dimension", group: "Drawing", run: deleteDrawingSelection });
+    add({ id: "export.drawing-pdf", label: "Print / PDF — drawing", group: "Export", keywords: "download file sheet", run: () => exportDrawing("print") });
+    add({ id: "export.drawing-svg", label: "Export SVG — drawing", group: "Export", keywords: "download file sheet", run: () => exportDrawing("svg") });
+    add({ id: "export.drawing-dxf", label: "Export DXF — drawing", group: "Export", keywords: "download file sheet", run: () => exportDrawing("dxf") });
   } else if (state.activeSketchId) {
     add({ id: "sketch.finish", label: "Finish Sketch", group: "Sketch", run: finishSketch });
     for (const t of CREATE_TOOLS) {
@@ -99,6 +111,7 @@ export function paletteCommands(hooks: PaletteHooks): PaletteCommand[] {
     for (const t of CREATE_TOOLS) {
       add({ id: `create.${t.id}`, label: `${t.label} (new sketch)`, group: "Sketch: create", detail: t.description, keywords: "draw", run: () => beginSketchPlanePick(t.id) });
     }
+    add({ id: "ws.drawing", label: "Switch to DRAWING", group: "Workspace", keywords: "2d sheet views dimensions pdf", run: () => setWorkspace("drawing") });
     add({ id: "ws.fabrication", label: "Switch to FABRICATION", group: "Workspace", keywords: "laser print svg", run: () => setWorkspace("fabrication") });
     add({ id: "export.step", label: "Export STEP", group: "Export", keywords: "download file", run: () => openExportModel("step") });
     add({ id: "export.stl", label: "Export STL", group: "Export", keywords: "download file", run: () => openExportModel("stl") });

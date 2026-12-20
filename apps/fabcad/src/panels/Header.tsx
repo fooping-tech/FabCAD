@@ -2,6 +2,7 @@ import { renameDocument } from "@fabcad/cad-document";
 import { type ReactElement, useEffect, useRef, useState } from "react";
 import { exportViewImage, importStep, openDialog, openExportModel, setWorkspace } from "../app/actions";
 import { appState } from "../app/appState";
+import { exportDrawingFrom } from "../drawing/exportDrawing";
 import {
   newProject,
   openProjectFile,
@@ -101,6 +102,14 @@ export function Header({
           onClick={() => setWorkspace("design")}
         >
           DESIGN
+        </button>
+        <button
+          role="tab"
+          aria-selected={workspace === "drawing"}
+          className={workspace === "drawing" ? "on" : ""}
+          onClick={() => setWorkspace("drawing")}
+        >
+          DRAWING
         </button>
         <button
           role="tab"
@@ -224,6 +233,14 @@ export function Header({
           { title: "3D printing" },
           { label: "3MF — parts on the bed", icon: "print3d", onSelect: () => onExportPrint("3mf") },
           { label: "STL — parts on the bed", icon: "print3d", onSelect: () => onExportPrint("stl") },
+          { separator: true },
+          { title: "Drawing" },
+          ...(["print", "svg", "dxf"] as const).map((format) => ({
+            label: format === "print" ? "Print / PDF — drawing" : `${format.toUpperCase()} — drawing`,
+            icon: "drawing",
+            help: { id: "drawing.export", title: "Export Drawing" },
+            onSelect: () => exportDrawingFrom(workspace, format),
+          })),
           { separator: true },
           { title: "Sketch" },
           { label: "SVG — selected sketch", icon: "sketch", onSelect: () => exportSketchSvg() },

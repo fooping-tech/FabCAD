@@ -1,4 +1,4 @@
-import type { Plane3, Profile2, SolidTopology, Vec3 } from "@fabcad/geometry";
+import type { Plane3, Profile2, SolidTopology, Vec2, Vec3 } from "@fabcad/geometry";
 
 /**
  * Geometry Kernel Adapter boundary.
@@ -161,6 +161,36 @@ export interface LoftOptions {
   ruled?: boolean;
 }
 
+/**
+ * A parallel view of shapes for a drawing. `direction` is the unit vector from the model to the
+ * viewer; `xDir` (perpendicular to it) points to the right of the view. Up is
+ * `direction × xDir`. A point P of the model lies at (P · xDir, P · up) in the view.
+ */
+export interface ProjectionView {
+  direction: Vec3;
+  xDir: Vec3;
+}
+
+/**
+ * A projected piece of an edge or of an outline, in view coordinates (mm, Y up). Arcs turn
+ * counter-clockwise for a positive `sweep` (radians).
+ */
+export type ProjectedCurve =
+  | { type: "line"; a: Vec2; b: Vec2 }
+  | { type: "arc"; center: Vec2; radius: number; startAngle: number; sweep: number }
+  /** Anything else (ellipses, splines), within 0.005 mm. */
+  | { type: "polyline"; points: Vec2[] };
+
+/** Result of hidden line removal: what the viewer sees of the shapes, and what is covered. */
+export interface ProjectedEdges {
+  /** Visible sharp edges and outlines (silhouettes) of curved faces. */
+  visible: ProjectedCurve[];
+  /** Visible edges between faces that meet smoothly, such as the ends of a fillet. */
+  tangent: ProjectedCurve[];
+  /** Sharp edges and outlines covered by a face. Empty unless asked for. */
+  hidden: ProjectedCurve[];
+}
+
 export class KernelError extends Error {
   constructor(message: string) {
     super(message);
@@ -238,6 +268,12 @@ export interface GeometryKernel {
   tessellate(shape: KernelShape, options?: TessellationOptions): BodyGeometry;
   /** Polyhedral topology used by manufacturing workspaces. */
   topology(shape: KernelShape, options?: TessellationOptions): SolidTopology;
+
+  /**
+   * Hidden line removal of the shapes seen together along `view`: shapes cover each other.
+   * Exact (from the B-Rep, not from a mesh).
+   */
+  project(shapes: KernelShape[], view: ProjectionView, options?: { hidden?: boolean }): ProjectedEdges;
 
   importSTEP(data: Uint8Array): Promise<KernelShape[]>;
   exportSTEP(shapes: { shape: KernelShape; name: string }[]): Promise<Uint8Array>;

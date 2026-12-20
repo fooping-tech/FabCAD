@@ -56,6 +56,7 @@ npm run build
 | `apps/fabcad/src/text/` | スケッチのテキスト。`typography.ts`（フォントの読み込みと、輪郭を最新に保つ処理）、`derive.ts`（`SketchText` → 輪郭。純粋な関数）、`textCommands.ts`、`TextDialog.tsx` |
 | `apps/fabcad/src/measure/` | Measure。選択を幾何の基本要素に変換し、値は `packages/geometry/src/measure.ts` で計算する。ドキュメントには何も保存しない |
 | `apps/fabcad/public/fonts/` | 標準搭載のフォントと OFL の本文。追加・更新したら `packages/typography/src/catalog.ts` と `THIRD_PARTY_FONTS.md` も直す |
+| `apps/fabcad/src/drawing/` | DRAWING ワークスペース（2D 図面）。図面は `extensions["drawing"]` に保存し、`updateDrawing()` で Command として変更する。`drawingModel.ts`（読み書きと、ビューに描く Body）、`anchors.ts`（シート上のピックと、寸法の参照の解決。純粋な関数）、`placement.ts`（クリックから寸法の種類と位置を決める。純粋な関数）、`useDrawingSheet.ts`（投影の取得とキャッシュ、シートの組み立て）、`drawingState.ts`（ツールと選択。UI だけの状態）、`DrawingMain.tsx`、`DrawingSidePanel.tsx`、`exportDrawing.ts` |
 | `apps/fabcad/src/print/` | FABRICATION ワークスペースの 3D Print。設定は `extensions["fabrication.print"]`。受け取るのは Body のメッシュ（`modelState` の tessellation）だけ |
 | `apps/fabcad/src/fabrication/` | FABRICATION ワークスペース。`pipeline.ts` は React に依存しない純粋な関数。Body ごとの判定結果は `FabricationOutput.detections` |
 | `apps/fabcad/src/help/` | アプリ内ヘルプ。`content.ts`（英語の本文のレジストリ `HELP` と、項目がないときの `helpFor()`）、`content.ja.ts`（日本語の本文 `HELP_JA`）、`useHelpTrigger.ts`（右クリックと長押し）、`HelpMenu.tsx`（短い説明）、`HelpOverlay.tsx`（詳細）。状態は `appState.help` だけで、ドキュメントにもコマンドにも触れない |
@@ -81,6 +82,8 @@ AI エージェントが共有リンクをユーザーへ渡すときは、File 
 キーボードショートカットは `app/shortcuts.ts`。日本語入力がオンだと `key` が `Process` になるので、`code` から文字を求めている。
 
 テキストの輪郭は派生データで、`SketchText.outline` にキャッシュする。`outline.key` が入力（文字列、フォント、評価済みの数値、パスの形）と一致しなくなったら、`refreshTexts()` が作り直して `documentStore.amend()` で差し替える（履歴は増えない）。テキストのダイアログは `documentStore.begin()` のトランザクションの中でドキュメントを直接書き換え、OK で 1 つの履歴にまとめる。
+
+図面（DRAWING）は 3 層に分かれる。ビューの線は `GeometryKernel.project()`（OpenCASCADE の隠線処理。Worker の `project` リクエスト）が B-Rep から求める派生データで、保存しない。`packages/drawing` は CAD もカーネルも知らず（依存は `packages/geometry` だけ）、保存する記述（`Drawing`: シート、ビュー、寸法）から、ビューの向き（`resolveViews()`。投影ビューは親から向き・尺度・Body を引き継ぐ）と、シート上の線・矢印・文字（`buildDrawingGeometry()` → `DrawingGeometry`）を作る。プレビュー、SVG、DXF、印刷はすべてこの `DrawingGeometry` から描く。ドキュメントと図面が出会うのは `apps/fabcad/src/drawing/anchors.ts` だけで、寸法は稜線・頂点への `TopologyRef`（`makeEdgeRef` / `makeVertexRef`）を保存し、描くたびに `resolveDimension()` で今の Body から位置を求める（シート上の位置を覚えない。解決できない寸法は描かない）。投影は Body のハッシュ・配置・視線をキーに `useDrawingSheet.ts` がキャッシュし、DRAWING ワークスペースを開いている間だけ計算する。開発時は `window.__fabcadDrawing`（`sheetToScreen`、`sheet()`）でシート座標を画面座標に変換できる。
 
 Hole、Pattern、Mirror、Move、Align、Split、Sweep、Loft、Offset Plane のダイアログは `app/solidDialogs.ts`（ダイアログ ↔ Command の入力、検証、どの欄が何を受け取るか。純粋な関数）と `panels/SolidDialogFields.tsx`。数が評価結果で決まる Body（Pattern のインスタンスなど）は ID が `featureId:bodyId:n` で、再計算のたびに `syncBodyRecords()` でドキュメントの Body の記録を合わせる。
 

@@ -33,7 +33,7 @@ export function TouchBar(): ReactElement | null {
         aria-pressed={open}
       >
         <Icon name="menu" size={16} />
-        {workspace === "fabrication" ? "Settings" : "Browser"}
+        {workspace === "design" ? "Browser" : "Settings"}
       </button>
       {/* Small screens have no status bar: what autosave and the kernel need from the user is here. */}
       <span className="touch-status">

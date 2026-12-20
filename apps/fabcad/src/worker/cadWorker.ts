@@ -62,6 +62,11 @@ async function handle(request: WorkerRequest): Promise<{ result: unknown; transf
       const transfer = g ? [g.positions.buffer, g.normals.buffer, g.indices.buffer, g.edgePositions.buffer, g.vertices.buffer] : [];
       return { result: g, transfer };
     }
+    case "project":
+      return {
+        result: await e.projectBodies(request.bodies, request.view, { hidden: request.hidden }),
+        transfer: [],
+      };
     case "export-step": {
       const data = await e.exportSTEP(request.bodies);
       return { result: data, transfer: [data.buffer] };

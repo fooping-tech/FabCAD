@@ -22,7 +22,7 @@ import type { ProfileRef } from "@fabcad/sketch";
 import { TinyStore } from "./tinyStore";
 import { type KidsNotice, type KidsPanel, type UiMode, browserStorage, loadUiMode } from "../kids/kidsModel";
 
-export type Workspace = "design" | "fabrication";
+export type Workspace = "design" | "drawing" | "fabrication";
 export type FabricationTab = "model" | "parts" | "sheet";
 export type SelectionFilter = "auto" | "body" | "face" | "edge" | "vertex";
 export type Projection = "perspective" | "orthographic";

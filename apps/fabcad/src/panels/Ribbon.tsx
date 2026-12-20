@@ -29,6 +29,7 @@ import { CREATE_TOOLS } from "../sketch/createTools";
 import { setSelectedNodeMode } from "../sketch/nodeModeCommands";
 import { useHelpTrigger } from "../help/useHelpTrigger";
 import { applyConstraintToSelection, toggleSelectedConstruction } from "../app/sketchCommands";
+import { addBaseView, deleteDrawingSelection, drawingUi, exportDrawing, setDrawingTool } from "../drawing";
 import { Icon } from "../ui/Icon";
 import { Menu } from "../ui/Menu";
 
@@ -506,12 +507,67 @@ function FabricationRibbon(): ReactElement {
   );
 }
 
+function DrawingRibbon(): ReactElement {
+  const tool = useStore(drawingUi, (s) => s.tool);
+  const selection = useStore(drawingUi, (s) => s.selection);
+  return (
+    <>
+      <Group label="Views">
+        <Tool
+          icon="base-view"
+          label="Base View"
+          title="Base View — a view of the model to start the drawing from"
+          help="drawing.base-view"
+          wide
+          onClick={addBaseView}
+        />
+        <Tool
+          icon="projected-view"
+          label="Projected"
+          title="Projected View — a view from the side, from above or at an angle, in line with the selected view"
+          help="drawing.projected-view"
+          wide
+          active={tool === "projected"}
+          disabled={selection?.type !== "view"}
+          onClick={() => setDrawingTool("projected")}
+        />
+      </Group>
+      <Group label="Annotate">
+        <Tool
+          icon="dimension"
+          label="Dimension"
+          title="Dimension (D) — lengths, distances, diameters, radii and angles of a view"
+          help="drawing.dimension"
+          wide
+          active={tool === "dimension"}
+          onClick={() => setDrawingTool("dimension")}
+        />
+      </Group>
+      <Group label="Modify">
+        <Tool
+          icon="trash"
+          label="Delete"
+          title="Delete — remove the selected view or dimension (Delete)"
+          help="drawing.delete"
+          disabled={!selection}
+          onClick={deleteDrawingSelection}
+        />
+      </Group>
+      <Group label="Output">
+        <Tool icon="export" label="Print / PDF" title="Print / PDF — print the sheet at full size, or save it as PDF" help="drawing.export" wide onClick={() => exportDrawing("print")} />
+        <Tool icon="export" label="SVG" title="Export the sheet as SVG" help="drawing.export" onClick={() => exportDrawing("svg")} />
+        <Tool icon="export" label="DXF" title="Export the sheet as DXF" help="drawing.export" onClick={() => exportDrawing("dxf")} />
+      </Group>
+    </>
+  );
+}
+
 export function Ribbon(): ReactElement {
   const workspace = useStore(appState, (s) => s.workspace);
   const sketching = useStore(appState, (s) => s.activeSketchId !== null);
   return (
     <div className="ribbon" role="toolbar" aria-label="Tools">
-      {workspace === "fabrication" ? <FabricationRibbon /> : sketching ? <SketchRibbon /> : <SolidRibbon />}
+      {workspace === "fabrication" ? <FabricationRibbon /> : workspace === "drawing" ? <DrawingRibbon /> : sketching ? <SketchRibbon /> : <SolidRibbon />}
     </div>
   );
 }

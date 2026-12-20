@@ -45,6 +45,7 @@ import { cancelText, commitText, deleteTexts } from "../text/textCommands";
 import { viewportApi } from "../viewport/api";
 import { edgeRefOf, faceIndexOf, faceRefOf, pickedOf } from "./topology";
 import {
+  type Workspace,
   type Dialog,
   type ExportFormat,
   type Selection,
@@ -185,7 +186,7 @@ export function repeatLastCommand(): void {
   else beginSketchPlanePick(last.id);
 }
 
-export function setWorkspace(workspace: "design" | "fabrication"): void {
+export function setWorkspace(workspace: Workspace): void {
   stopMeasure();
   const s = appState.get();
   if (s.workspace === workspace) return;
