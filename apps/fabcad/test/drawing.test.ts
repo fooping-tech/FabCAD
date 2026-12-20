@@ -211,3 +211,15 @@ describe("drawing of a body", () => {
     expect(orientationFrame("top").direction).toEqual({ x: 0, y: 0, z: 1 });
   });
 });
+
+describe("picking small circles", () => {
+  it("takes the circle, not the vertex on it, when the view is small on the sheet", async () => {
+    const p = await plate(60);
+    // At 1:5 the hole is 2.4 mm across: its vertices are within reach of any click on it.
+    const ctx = await context(p, "top", 0.2);
+    const at = (angle: number): Vec2 => on(ctx, 15 + 6 * Math.cos(angle), 20 + 6 * Math.sin(angle));
+    expect(pickTarget(ctx, at(Math.PI / 4), 2.5)).toMatchObject({ kind: "circle", full: true });
+    expect(pickTarget(ctx, on(ctx, 15, 20), 2.5)).toMatchObject({ kind: "point" });
+    expect(pickTarget(ctx, on(ctx, 0.2, 0.2), 2.5)).toMatchObject({ kind: "point" });
+  });
+});

@@ -35,6 +35,7 @@
         </a>
         <nav class="nav-links" aria-label="ページ内">
           <a href="#design">Design</a>
+          <a href="#drawing">Drawing</a>
           <a href="#fabrication">Fabrication</a>
           <a href="#workflow">How it works</a>
           <a href="#ai-agents">AI Agents</a>
@@ -153,7 +154,30 @@
         </div>
       </section>
 
-      <section class="section alt" id="fabrication">
+      <section class="section alt" id="drawing">
+        <div class="wrap">
+          <p class="eyebrow">DRAWING</p>
+          <h2>From the model to a dimensioned drawing.</h2>
+          <p class="sub">立体からそのまま2Dの図面を作ります。線は表示用のメッシュではなく、幾何カーネルの隠線処理で正確な形状から求めます。</p>
+        </div>
+        <div class="wrap wide">
+          <div class="split reveal">
+            <figure class="shot"><img loading="lazy" src="./landing/drawing.png" width="2880" height="1800" alt="穴とボスのある板の図面。正面図、平面図、側面図、等角図に寸法が入り、表題欄がある" /></figure>
+            <div class="split-text">
+              <h3>ビューを置いて、寸法を入れる</h3>
+              <p>Base Viewを置き、その横をクリックすると、その側から見た投影ビューが位置をそろえて並びます。稜線や円をクリックすれば、長さ・距離・直径・半径・角度の寸法が入ります。</p>
+              <ul class="ticks">
+                <li>寸法は立体の稜線と頂点に付くので、モデルを変えると値も位置も追従</li>
+                <li>隠れ線は破線で表示。第三角法と第一角法を切り替え</li>
+                <li>A4〜A0のシートと表題欄、尺度は10:1〜1:100</li>
+                <li>PDF（印刷）、SVG、DXFで実寸のまま書き出し</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="fabrication">
         <div class="wrap">
           <p class="eyebrow">FABRICATION</p>
           <h2>Pick a material. Get parts you can cut.</h2>
@@ -208,7 +232,7 @@
         </div>
       </section>
 
-      <section class="section" id="workflow">
+      <section class="section alt" id="workflow">
         <div class="wrap">
           <p class="eyebrow center">HOW IT WORKS</p>
           <h2 class="center">Five steps from a sketch to a cut file.</h2>
@@ -222,7 +246,7 @@
         </div>
       </section>
 
-      <section class="section alt" id="mobile">
+      <section class="section" id="mobile">
         <div class="wrap">
           <div class="split phone reveal">
             <figure class="shot phone-shot"><img loading="lazy" src="./landing/mobile.png" width="780" height="1328" alt="スマートフォンでスケッチを編集している画面" /></figure>
@@ -236,7 +260,7 @@
         </div>
       </section>
 
-      <section class="section" id="ai-agents">
+      <section class="section alt" id="ai-agents">
         <div class="wrap">
           <p class="eyebrow center">FOR AI AGENTS</p>
           <h2 class="center">Let an AI agent do the clicking.</h2>

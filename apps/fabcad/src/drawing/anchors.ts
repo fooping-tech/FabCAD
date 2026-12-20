@@ -105,8 +105,8 @@ function distanceToSegment(p: Vec2, a: Vec2, b: Vec2): number {
 }
 
 /**
- * What of a view lies under a point of the sheet: a point (vertex, centre of a circle, side of
- * a cylinder) within `tolerance`, or else an edge.
+ * What of a view lies under a point of the sheet, within `tolerance`: a point (vertex, centre
+ * of a circle, side of a cylinder) or an edge.
  */
 export function pickTarget(ctx: ViewContext, p: Vec2, tolerance: number): PickTarget | null {
   const viewId = ctx.view.view.id;
@@ -197,6 +197,13 @@ export function pickTarget(ctx: ViewContext, p: Vec2, tolerance: number): PickTa
       }
     });
   }
+  // A point wins when the pointer is about as near to it as to the edge: corners are easy to
+  // hit. On a circle the circle itself is nearly always meant (its vertices are only where
+  // its arcs join, and a small circle keeps them and its centre within reach of any click on
+  // it), so there the point has to be hit closely.
+  const found = edge as PickTarget | null;
+  const reach = tolerance * (found?.kind === "circle" ? 0.15 : 0.4);
+  if (point && found && pointD > edgeD + reach) return found;
   return point ?? edge;
 }
 
