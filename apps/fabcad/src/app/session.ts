@@ -1,4 +1,4 @@
-import type { BodyGeometry, TessellationOptions } from "@fabcad/brep";
+import type { BodyGeometry, ProjectionView, TessellationOptions } from "@fabcad/brep";
 import {
   type CadDocument,
   type Command,
@@ -443,6 +443,14 @@ export async function bodyTopology(bodyId: string, options?: TessellationOptions
 /** A body tessellated with other tolerances than the display, e.g. for a file to print. */
 export async function bodyMesh(bodyId: string, options: TessellationOptions) {
   return engine().request({ type: "mesh", bodyId, options });
+}
+
+/**
+ * Hidden line removal of bodies for a drawing view (see `drawing/projection.ts`). The engine
+ * must hold the bodies: not while `modelState.cached`.
+ */
+export async function projectBodies(bodies: ExportItem[], view: ProjectionView, hidden: boolean) {
+  return engine().request({ type: "project", bodies, view, hidden });
 }
 
 // ------------------------------------------------------------ files and export

@@ -47,7 +47,13 @@ function useKidsContext(): KidsContext {
   const selection = useStore(appState, (s) => s.selection);
   const dialog = useStore(appState, (s) => s.dialog);
   const kidsPanel = useStore(appState, (s) => s.kidsPanel);
-  return kidsContext({ workspace, activeSketchId, selection, dialog, kidsPanel });
+  return kidsContext({
+    workspace: workspace === "fabrication" ? "fabrication" : "design",
+    activeSketchId,
+    selection,
+    dialog,
+    kidsPanel,
+  });
 }
 
 function KidsButton({

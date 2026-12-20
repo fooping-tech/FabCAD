@@ -9,6 +9,7 @@ import type { HelpEntry, HelpFallback } from "./types";
  * - `constraint.<type>`: sketch constraints (`CONSTRAINT_TOOLS`)
  * - `solid.<dialog type>`: features of the solid environment (`DIALOG_COMMANDS`)
  * - `component.<id>`: components and their instances (the Assemble group of the ribbon)
+ * - `drawing.<tool>`: the DRAWING workspace
  * - `fabrication.<process>`, `select`, `measure`, `selection.multi`
  *
  * The help is shown in two languages: English from here, Japanese from `content.ja.ts`, which
@@ -1119,6 +1120,88 @@ export const HELP: Record<string, HelpEntry> = {
     limitations: [
       "FabCAD does not slice: the file goes to a slicer.",
       "A body that is not a closed solid (its surface has gaps) is not printed. The export window marks it and says why; Export → 3D model → STL… writes it without this check, for a slicer that repairs meshes.",
+    ],
+  },
+  // ------------------------------------------------------------------ drawing
+  "drawing.base-view": {
+    title: "Base View",
+    summary: "Put a view of the model on the sheet. Projected views and dimensions are added to it.",
+    what: [
+      "Adds a view of every visible body, seen from the front, at a scale that leaves room for more views. The view is selected, and the panel on the left changes it.",
+      "The lines are computed from the exact shape (hidden line removal), not from the display mesh: circles stay circles in SVG and DXF. When the model changes, the views are computed again.",
+      "Drag a view to move it. Views projected from it move along.",
+    ],
+    requires: ["At least one visible body, made in the DESIGN workspace."],
+    parameters: [
+      { name: "Orientation", text: "Front, Back, Top, Bottom, Left, Right or Isometric. The front is the model seen along +Y, with Z up." },
+      { name: "Scale", text: "From 10:1 to 1:100. Dimensions always show the size of the model, whatever the scale." },
+      { name: "Hidden lines", text: "Draws the edges that are covered, dashed." },
+      { name: "Tangent edges", text: "Draws the thin lines where faces meet smoothly, such as the ends of a fillet." },
+      { name: "All visible bodies", text: "Shows what the model shows. Turn it off to tick the bodies of this view yourself." },
+    ],
+    limitations: [
+      "A drawing has one sheet. Section views, detail views, centre lines and free text are not available yet.",
+      "Bodies of a component are drawn where its visible instances are.",
+    ],
+    examples: ["DRAWING → Base View → set Orientation to Top and Scale to 1:2 in the panel."],
+  },
+  "drawing.projected-view": {
+    title: "Projected View",
+    summary: "Add a view from the side, from above or at an angle, in line with the selected view.",
+    what: [
+      "Click beside the selected view: the side you click on decides what the new view shows. To the right, left, above or below gives an orthographic view that stays in line with its parent; towards a corner gives a pictorial (isometric) view that can be placed freely.",
+      "The tool keeps running, so several views can be placed one after another. Esc ends it.",
+      "A projected view takes the scale and the bodies of its base view. Deleting a view deletes the views projected from it and their dimensions.",
+    ],
+    requires: ["A selected view (click it on the sheet or in the Views list)."],
+    parameters: [
+      { name: "Projection", text: "In the Sheet section. 3rd angle: the view on the right shows the right side (Japan, USA). 1st angle: it shows the left side (Europe). The title block says which is used." },
+    ],
+    examples: ["Select the front view → Projected → click to its right (side view) → click above it (top view) → Esc."],
+  },
+  "drawing.dimension": {
+    title: "Dimension",
+    shortcut: "D",
+    summary: "Dimension a view: lengths, distances, diameters, radii and angles. Values follow the model.",
+    what: [
+      "One edge: click a straight edge, then click where the dimension goes. Moving the pointer above or below gives the horizontal size, beside it the vertical size, elsewhere the true length.",
+      "A circle gives a diameter and an arc a radius: click it, then click where the text goes. A cylinder seen from the side is dimensioned by clicking its end (the line the circle shows as).",
+      "Two picks: two points give their distance; a straight edge and a point (or a parallel edge) give the distance measured at a right angle to the edge; two edges that are not parallel give their angle. Points are corners, centres of circles and the sides of cylinders.",
+      "Dimensions are attached to the edges and corners of the body, not to positions on the sheet: when the model changes, the value and the place of the dimension follow. Drag a dimension to move it; the panel switches a linear dimension between horizontal, vertical and aligned.",
+    ],
+    requires: ["A view on the sheet."],
+    limitations: [
+      "Both picks must be in the same view.",
+      "Outlines of curved faces (the sides of a cylinder) are not edges of the body and cannot be clicked: click the circular edge at the end instead.",
+      "A dimension whose edge or corner no longer exists is not drawn and is listed as “Lost reference” in the panel. Circles seen at a slant cannot take a diameter.",
+      "The value cannot be overridden, and tolerances cannot be added.",
+    ],
+    examples: [
+      "D → click the top edge of the front view → click above the view.",
+      "D → click the centre of a hole → click a corner of the part → click below the view: the horizontal position of the hole.",
+    ],
+  },
+  "drawing.delete": {
+    title: "Delete",
+    shortcut: "Delete",
+    summary: "Remove the selected view or dimension from the drawing.",
+    what: [
+      "Removes the selected dimension, or the selected view together with the views projected from it and the dimensions on them. The model is not changed. Undo brings everything back.",
+    ],
+    requires: ["A selected view or dimension."],
+  },
+  "drawing.export": {
+    title: "Export Drawing",
+    summary: "Print the sheet or save it as PDF, SVG or DXF, at full size in millimetres.",
+    what: [
+      "Print / PDF opens the print dialog of the browser with the page set to the size of the sheet. Choose “Save as PDF” as the printer to get a PDF.",
+      "SVG keeps lines, arcs and text as they are. DXF (R12) puts visible lines, hidden lines, dimensions, the frame and text on layers of their own.",
+      "All three are written from the same sheet the workspace shows.",
+    ],
+    requires: ["The DRAWING workspace, with at least one view whose lines have been computed."],
+    limitations: [
+      "In the print dialog, keep the scale at 100 % and the margins at none, or the drawing is no longer at its scale.",
+      "DXF dimensions are plain lines and text, not dimension objects.",
     ],
   },
 };

@@ -382,3 +382,59 @@ describe("placed geometry", () => {
     expect(isIdentityMatrix(m)).toBe(false);
   });
 });
+
+describe("projection for drawings", () => {
+  const lines = (curves: { type: string }[]) => curves.filter((c) => c.type === "line").length;
+
+  it("projects a box to a rectangle, with nothing hidden from the front", () => {
+    const box = kernel.extrude([rect(100, 80)], ORIGIN_PLANES.XY, 0, 50);
+    // Front: the viewer stands at -Y, X to the right, Z up.
+    const front = kernel.project([box], { direction: { x: 0, y: -1, z: 0 }, xDir: { x: 1, y: 0, z: 0 } }, { hidden: true });
+    expect(front.visible).toHaveLength(4);
+    expect(front.tangent).toHaveLength(0);
+    const xs = front.visible.flatMap((c) => (c.type === "line" ? [c.a.x, c.b.x] : []));
+    const ys = front.visible.flatMap((c) => (c.type === "line" ? [c.a.y, c.b.y] : []));
+    expect(Math.min(...xs)).toBeCloseTo(0, 6);
+    expect(Math.max(...xs)).toBeCloseTo(100, 6);
+    expect(Math.min(...ys)).toBeCloseTo(0, 6);
+    expect(Math.max(...ys)).toBeCloseTo(50, 6);
+  });
+
+  it("tells visible from hidden by the side the viewer is on", () => {
+    // A blind hole in the top face: seen from above, hidden from below.
+    const box = kernel.extrude([rect(100, 80)], ORIGIN_PLANES.XY, 0, 50);
+    const hole = kernel.extrude([{ outer: circleLoop(50, 40, 10), holes: [] }], ORIGIN_PLANES.XY, 30, 50);
+    const body = kernel.boolean("cut", box, [hole]);
+    const top = kernel.project([body], { direction: { x: 0, y: 0, z: 1 }, xDir: { x: 1, y: 0, z: 0 } }, { hidden: true });
+    const circles = (curves: typeof top.visible) =>
+      curves.filter((c) => c.type === "arc" && Math.abs(c.radius - 10) < 1e-6);
+    expect(circles(top.visible).length).toBeGreaterThan(0);
+    const arc = circles(top.visible)[0]!;
+    if (arc.type === "arc") {
+      expect(arc.center.x).toBeCloseTo(50, 6);
+      expect(arc.center.y).toBeCloseTo(40, 6);
+    }
+    const bottom = kernel.project([body], { direction: { x: 0, y: 0, z: -1 }, xDir: { x: 1, y: 0, z: 0 } }, { hidden: true });
+    expect(circles(bottom.visible)).toHaveLength(0);
+    expect(circles(bottom.hidden).length).toBeGreaterThan(0);
+    // Seen from below, Y points down in the view: up is direction × xDir.
+    const hiddenArc = circles(bottom.hidden)[0]!;
+    if (hiddenArc.type === "arc") expect(hiddenArc.center.y).toBeCloseTo(-40, 6);
+    // Without `hidden` the covered edges are left out.
+    const plain = kernel.project([body], { direction: { x: 0, y: 0, z: -1 }, xDir: { x: 1, y: 0, z: 0 } });
+    expect(plain.hidden).toHaveLength(0);
+    // From the front the hole shows as hidden lines only; the outline stays a rectangle.
+    const front = kernel.project([body], { direction: { x: 0, y: -1, z: 0 }, xDir: { x: 1, y: 0, z: 0 } }, { hidden: true });
+    expect(lines(front.visible)).toBe(4);
+    expect(front.hidden.length).toBeGreaterThan(0);
+  });
+
+  it("lets one body cover another", () => {
+    const near = kernel.extrude([rect(100, 80)], ORIGIN_PLANES.XY, 0, 50);
+    const far = kernel.extrude([rect(20, 20, 40, 200)], ORIGIN_PLANES.XY, 10, 30);
+    const view = { direction: { x: 0, y: -1, z: 0 }, xDir: { x: 1, y: 0, z: 0 } };
+    const both = kernel.project([near, far], view, { hidden: true });
+    expect(lines(both.visible)).toBe(4);
+    expect(lines(both.hidden)).toBeGreaterThanOrEqual(4);
+  });
+});
